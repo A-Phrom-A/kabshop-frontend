@@ -4,6 +4,7 @@ import './globals.css';
 import { Header } from '@/components/layout/Header';
 import JadeBackground from '@/components/layout/JadeBackground';
 import { UserChatWidget } from '@/components/chat/UserChatWidget';
+import { AuthPromptModal } from '@/components/ui/AuthPromptModal';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -38,6 +39,7 @@ export default function RootLayout({
         </main>
         
         <UserChatWidget />
+        <AuthPromptModal />
       </body>
     </html>
   );

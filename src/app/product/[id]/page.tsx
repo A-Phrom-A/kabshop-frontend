@@ -97,16 +97,6 @@ export default function ProductDetailPage() {
   const images = product.image_urls?.length > 0 ? product.image_urls : [null, null, null]; // Fallback images dummy array
 
   const handleAddToCart = () => {
-    const token = localStorage.getItem('kabshop_token');
-    const savedUserRaw = localStorage.getItem('kabshop_user');
-    const role = savedUserRaw ? (JSON.parse(savedUserRaw)?.role || 'guest').toLowerCase() : 'guest';
-
-    if (!token || role === 'guest') {
-      alert('กรุณา Login หรือ Register ก่อนเพื่อทำรายการเพิ่มสินค้าและชำระเงิน');
-      router.push('/auth/login');
-      return;
-    }
-
     addItemToCart({
       id: product.id,
       name: product.name,

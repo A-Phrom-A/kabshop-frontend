@@ -12,6 +12,8 @@ export interface CartItem {
 
 interface CartState {
   items: CartItem[];
+  authPromptOpen: boolean;
+  closeAuthPrompt: () => void;
   addItem: (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -24,6 +26,8 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+      authPromptOpen: false,
+      closeAuthPrompt: () => set({ authPromptOpen: false }),
 
       addItem: (item) => {
         if (typeof window !== 'undefined') {
@@ -34,8 +38,7 @@ export const useCartStore = create<CartState>()(
             : 'guest';
 
           if (!token || role === 'guest') {
-            alert('กรุณา Login หรือ Register ก่อนเพื่อทำรายการเพิ่มสินค้าและชำระเงิน');
-            window.location.href = '/auth/login';
+            set({ authPromptOpen: true });
             return;
           }
         }
