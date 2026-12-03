@@ -22,17 +22,32 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    try {
+      const res = await fetch(`${apiUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
 
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-    } else {
-      router.push('/');
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.detail || 'Invalid email or password');
+        setLoading(false);
+        return;
+      }
+
+      const data = await res.json();
+      localStorage.setItem('kabshop_token', data.access_token);
+      localStorage.setItem('kabshop_user', JSON.stringify(data.user));
+
+      const params = new URLSearchParams(window.location.search);
+      const redirectTo = params.get('redirect') || '/';
+      router.push(redirectTo);
       router.refresh();
+    } catch {
+      setError('Cannot connect to backend server');
+      setLoading(false);
     }
   };
 
