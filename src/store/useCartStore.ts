@@ -26,6 +26,20 @@ export const useCartStore = create<CartState>()(
       items: [],
 
       addItem: (item) => {
+        if (typeof window !== 'undefined') {
+          const token = localStorage.getItem('kabshop_token');
+          const savedUserRaw = localStorage.getItem('kabshop_user');
+          const role = savedUserRaw
+            ? (JSON.parse(savedUserRaw)?.role || 'guest').toLowerCase()
+            : 'guest';
+
+          if (!token || role === 'guest') {
+            alert('กรุณา Login หรือ Register ก่อนเพื่อทำรายการเพิ่มสินค้าและชำระเงิน');
+            window.location.href = '/auth/login';
+            return;
+          }
+        }
+
         set((state) => {
           const existingItem = state.items.find((i) => i.id === item.id);
           if (existingItem) {
