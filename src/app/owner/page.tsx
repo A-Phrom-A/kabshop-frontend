@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ShieldAlert, TrendingUp, DollarSign, ShoppingBag, Edit3, Check, X } from "lucide-react";
+import {
+  ShieldAlert,
+  TrendingUp,
+  DollarSign,
+  ShoppingBag,
+  Edit3,
+  Check,
+  X,
+  Lock,
+  LogOut,
+} from "lucide-react";
 
 interface DemoOrder {
   id: string;
@@ -11,6 +21,13 @@ interface DemoOrder {
   total: number;
   status: "paid" | "pending" | "shipped";
   note?: string;
+}
+
+interface AuthUser {
+  id: string;
+  email: string;
+  full_name?: string;
+  role: "guest" | "user" | "admin" | "owner";
 }
 
 const SYNTHETIC_ORDERS: DemoOrder[] = [
@@ -50,23 +67,178 @@ const SYNTHETIC_ORDERS: DemoOrder[] = [
   },
 ];
 
+const TEST_ACCOUNTS = [
+  { label: "Owner", email: "owner@kabshop.com", role: "owner" as const },
+  { label: "Admin", email: "admin@kabshop.com", role: "admin" as const },
+  { label: "User", email: "user@kabshop.com", role: "user" as const },
+  { label: "Guest", email: "guest@kabshop.com", role: "guest" as const },
+];
+
 export default function OwnerDashboardPage() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [email, setEmail] = useState("owner@kabshop.com");
+  const [password, setPassword] = useState("123456");
+  const [authError, setAuthError] = useState("");
+
   const [orders, setOrders] = useState<DemoOrder[]>(SYNTHETIC_ORDERS);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTotal, setEditTotal] = useState<string>("");
   const [editNote, setEditNote] = useState<string>("");
-  const [isDemoMode, setIsDemoMode] = useState(true);
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:7860";
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (!apiUrl) return;
+    const token = localStorage.getItem("kabshop_token");
+    const savedUser = localStorage.getItem("kabshop_user");
+    if (!token) {
+      setCheckingAuth(false);
+      return;
+    }
 
-    fetch(`${apiUrl}/api/owner/analytics`)
-      .then((res) => {
-        if (res.ok) setIsDemoMode(false);
+    fetch(`${apiUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setUser(data);
+        else if (savedUser) setUser(JSON.parse(savedUser));
       })
-      .catch(() => setIsDemoMode(true));
-  }, []);
+      .catch(() => {
+        if (savedUser) setUser(JSON.parse(savedUser));
+      })
+      .finally(() => setCheckingAuth(false));
+  }, [apiUrl]);
+
+  const handleLogin = async (loginEmail: string, loginPass: string, fallbackRole?: AuthUser["role"]) => {
+    setAuthError("");
+    try {
+      const res = await fetch(`${apiUrl}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPass }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setAuthError(err.detail || "เข้าสู่ระบบไม่สำเร็จ");
+        return;
+      }
+      const data = await res.json();
+      localStorage.setItem("kabshop_token", data.access_token);
+      localStorage.setItem("kabshop_user", JSON.stringify(data.user));
+      setUser(data.user);
+    } catch {
+      // Fallback for offline UI demo if backend is not running
+      if (fallbackRole) {
+        const demoUser: AuthUser = { id: "demo", email: loginEmail, role: fallbackRole };
+        localStorage.setItem("kabshop_token", "demo-token");
+        localStorage.setItem("kabshop_user", JSON.stringify(demoUser));
+        setUser(demoUser);
+      } else {
+        setAuthError("ไม่สามารถเชื่อมต่อ Backend ได้");
+      }
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("kabshop_token");
+    localStorage.removeItem("kabshop_user");
+    setUser(null);
+  };
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center">
+        กำลังตรวจสอบสิทธิ์การเข้าถึง...
+      </div>
+    );
+  }
+
+  // Auth Guard: Only "owner" is allowed
+  if (!user || user.role !== "owner") {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-6">
+          <div className="flex items-center gap-3 text-amber-400">
+            <Lock className="w-6 h-6" />
+            <h1 className="text-xl font-bold">Owner Exclusive Only</h1>
+          </div>
+
+          {user && user.role !== "owner" ? (
+            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm space-y-2">
+              <p className="font-semibold">ไม่มีสิทธิ์เข้าถึงหน้านี้ (403 Forbidden)</p>
+              <p>
+                คุณกำลังเข้าสู่ระบบด้วยสิทธิ์ <span className="font-mono uppercase">{user.role}</span> ({user.email}) ซึ่งไม่สามารถเข้าถึงข้อมูลลับของเจ้าของกิจการได้
+              </p>
+              <button
+                onClick={handleLogout}
+                className="mt-2 inline-flex items-center gap-1.5 text-xs underline text-rose-200"
+              >
+                <LogOut className="w-3.5 h-3.5" /> ออกจากระบบเพื่อเปลี่ยนบัญชี
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-400">
+              กรุณาเข้าสู่ระบบด้วยบัญชี <strong>Owner</strong> เพื่อเข้าถึงศูนย์ควบคุมเจ้าของกิจการ
+            </p>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleLogin(email, password);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm"
+                required
+              />
+            </div>
+            {authError && <p className="text-xs text-rose-400">{authError}</p>}
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition"
+            >
+              เข้าสู่ระบบ
+            </button>
+          </form>
+
+          <div className="border-t border-slate-800 pt-4">
+            <p className="text-xs text-slate-400 mb-2">บัญชีทดสอบด่วน (รหัสผ่าน: 123456):</p>
+            <div className="grid grid-cols-2 gap-2">
+              {TEST_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.role}
+                  type="button"
+                  onClick={() => handleLogin(acc.email, "123456", acc.role)}
+                  className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-left transition"
+                >
+                  <div className="font-semibold text-amber-300">{acc.label}</div>
+                  <div className="text-[11px] text-slate-400 truncate">{acc.email}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
   const paidOrders = orders.filter((o) => o.status === "paid").length;
@@ -88,12 +260,15 @@ export default function OwnerDashboardPage() {
     );
     setEditingId(null);
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (apiUrl && !isDemoMode) {
+    const token = localStorage.getItem("kabshop_token");
+    if (token && token !== "demo-token") {
       try {
         await fetch(`${apiUrl}/api/owner/orders/${orderId}/total`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({ total: newTotal }),
         });
       } catch {
@@ -116,12 +291,16 @@ export default function OwnerDashboardPage() {
               ศูนย์ควบคุมเจ้าของกิจการ (Owner Dashboard)
             </h1>
             <p className="text-slate-400 text-sm mt-1">
-              ดูข้อมูลยอดขายลับเฉพาะ และปรับแต่งยอดซื้อขาย/ส่วนลดพิเศษให้ลูกค้าเป็นการส่วนตัว
+              เข้าสู่ระบบในชื่อ: {user.email}
             </p>
           </div>
-          <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30 self-start">
-            {isDemoMode ? "Demo Mode (Synthetic Data)" : "Connected to Backend"}
-          </span>
+          <button
+            onClick={handleLogout}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 self-start transition"
+          >
+            <LogOut className="w-4 h-4" />
+            ออกจากระบบ / สลับบัญชี
+          </button>
         </div>
 
         {/* Analytics Cards */}
