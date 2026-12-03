@@ -148,7 +148,7 @@ export default function OwnerDashboardPage() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center">
+      <div className="min-h-screen text-amber-200 flex items-center justify-center">
         กำลังตรวจสอบสิทธิ์การเข้าถึง...
       </div>
     );
@@ -157,9 +157,9 @@ export default function OwnerDashboardPage() {
   // Auth Guard: Only "owner" is allowed
   if (!user || user.role !== "owner") {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-6">
-          <div className="flex items-center gap-3 text-amber-400">
+      <div className="min-h-screen text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-black/55 backdrop-blur-md border border-amber-400/30 rounded-2xl p-8 space-y-6 shadow-2xl">
+          <div className="flex items-center gap-3 text-amber-300">
             <Lock className="w-6 h-6" />
             <h1 className="text-xl font-bold">Owner Exclusive Only</h1>
           </div>
@@ -191,46 +191,46 @@ export default function OwnerDashboardPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Email</label>
+              <label className="block text-xs text-amber-200/80 mb-1">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm"
+                className="w-full bg-black/60 border border-amber-400/30 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Password</label>
+              <label className="block text-xs text-amber-200/80 mb-1">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm"
+                className="w-full bg-black/60 border border-amber-400/30 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 required
               />
             </div>
             {authError && <p className="text-xs text-rose-400">{authError}</p>}
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-semibold text-sm transition shadow-lg"
             >
               เข้าสู่ระบบ
             </button>
           </form>
 
-          <div className="border-t border-slate-800 pt-4">
-            <p className="text-xs text-slate-400 mb-2">บัญชีทดสอบด่วน (รหัสผ่าน: 123456):</p>
+          <div className="border-t border-amber-400/20 pt-4">
+            <p className="text-xs text-white/70 mb-2">บัญชีทดสอบด่วน (รหัสผ่าน: 123456):</p>
             <div className="grid grid-cols-2 gap-2">
               {TEST_ACCOUNTS.map((acc) => (
                 <button
                   key={acc.role}
                   type="button"
                   onClick={() => handleLogin(acc.email, "123456", acc.role)}
-                  className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-left transition"
+                  className="px-3 py-2 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 border border-amber-400/20 text-xs text-left transition"
                 >
                   <div className="font-semibold text-amber-300">{acc.label}</div>
-                  <div className="text-[11px] text-slate-400 truncate">{acc.email}</div>
+                  <div className="text-[11px] text-white/60 truncate">{acc.email}</div>
                 </button>
               ))}
             </div>
@@ -278,25 +278,25 @@ export default function OwnerDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
+    <div className="min-h-screen text-white p-6 md:p-10">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-amber-400/20 pb-6">
           <div>
-            <div className="flex items-center gap-2 text-amber-400 text-sm font-medium mb-1">
+            <div className="flex items-center gap-2 text-amber-300 text-sm font-medium mb-1">
               <ShieldAlert className="w-4 h-4" />
               <span>OWNER EXCLUSIVE ACCESS</span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-3xl font-bold tracking-tight text-white">
               ศูนย์ควบคุมเจ้าของกิจการ (Owner Dashboard)
             </h1>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-white/70 text-sm mt-1">
               เข้าสู่ระบบในชื่อ: {user.email}
             </p>
           </div>
           <button
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 self-start transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-black/50 hover:bg-black/70 border border-amber-400/30 text-xs font-medium text-amber-200 self-start transition"
           >
             <LogOut className="w-4 h-4" />
             ออกจากระบบ / สลับบัญชี
@@ -305,47 +305,47 @@ export default function OwnerDashboardPage() {
 
         {/* Analytics Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <div className="flex items-center justify-between text-slate-400 text-sm">
+          <div className="bg-black/50 backdrop-blur-md border border-amber-400/30 rounded-2xl p-6">
+            <div className="flex items-center justify-between text-white/70 text-sm">
               <span>ยอดขายรวมสุทธิ</span>
-              <DollarSign className="w-5 h-5 text-emerald-400" />
+              <DollarSign className="w-5 h-5 text-amber-300" />
             </div>
-            <div className="text-3xl font-bold mt-2 text-emerald-400">
+            <div className="text-3xl font-bold mt-2 text-amber-300">
               ฿{totalRevenue.toLocaleString()}
             </div>
-            <p className="text-xs text-slate-500 mt-1">อัปเดตแบบ Real-time เมื่อแก้ไขยอด</p>
+            <p className="text-xs text-white/50 mt-1">อัปเดตแบบ Real-time เมื่อแก้ไขยอด</p>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <div className="flex items-center justify-between text-slate-400 text-sm">
+          <div className="bg-black/50 backdrop-blur-md border border-amber-400/30 rounded-2xl p-6">
+            <div className="flex items-center justify-between text-white/70 text-sm">
               <span>จำนวนออเดอร์ทั้งหมด</span>
-              <ShoppingBag className="w-5 h-5 text-sky-400" />
+              <ShoppingBag className="w-5 h-5 text-emerald-300" />
             </div>
-            <div className="text-3xl font-bold mt-2">{orders.length}</div>
-            <p className="text-xs text-slate-500 mt-1">รวมทุกสถานะในระบบ</p>
+            <div className="text-3xl font-bold mt-2 text-white">{orders.length}</div>
+            <p className="text-xs text-white/50 mt-1">รวมทุกสถานะในระบบ</p>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <div className="flex items-center justify-between text-slate-400 text-sm">
+          <div className="bg-black/50 backdrop-blur-md border border-amber-400/30 rounded-2xl p-6">
+            <div className="flex items-center justify-between text-white/70 text-sm">
               <span>ออเดอร์ที่ชำระเงินแล้ว</span>
-              <TrendingUp className="w-5 h-5 text-amber-400" />
+              <TrendingUp className="w-5 h-5 text-amber-300" />
             </div>
-            <div className="text-3xl font-bold mt-2">{paidOrders}</div>
-            <p className="text-xs text-slate-500 mt-1">พร้อมจัดส่ง / ตรวจสอบแล้ว</p>
+            <div className="text-3xl font-bold mt-2 text-white">{paidOrders}</div>
+            <p className="text-xs text-white/50 mt-1">พร้อมจัดส่ง / ตรวจสอบแล้ว</p>
           </div>
         </div>
 
         {/* Orders Table with Private Price Override */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-          <div className="p-6 border-b border-slate-800">
-            <h2 className="text-lg font-semibold">
+        <div className="bg-black/50 backdrop-blur-md border border-amber-400/30 rounded-2xl overflow-hidden">
+          <div className="p-6 border-b border-amber-400/20">
+            <h2 className="text-lg font-semibold text-amber-200">
               จัดการยอดซื้อขายและโปรโมชั่นส่วนตัว
             </h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-950/50 text-slate-400 text-xs uppercase">
+                <tr className="bg-black/40 text-amber-200/70 text-xs uppercase">
                   <th className="py-3.5 px-6">รหัสออเดอร์</th>
                   <th className="py-3.5 px-6">ลูกค้า</th>
                   <th className="py-3.5 px-6">รายการสินค้า</th>
