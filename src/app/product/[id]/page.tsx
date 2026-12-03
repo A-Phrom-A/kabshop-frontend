@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/Button';
 import { useCartStore } from '@/store/useCartStore';
 import { ShoppingCart, ArrowLeft, CheckCircle2, X, ZoomIn } from 'lucide-react';
@@ -31,16 +30,11 @@ export default function ProductDetailPage() {
     const fetchProduct = async () => {
       let data = null;
       
-      // If valid UUID, search database
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (uuidRegex.test(id)) {
-        const { data: dbData } = await supabase
-          .from('products')
-          .select('*, categories(name)')
-          .eq('id', id)
-          .single();
-        data = dbData;
-      }
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      try {
+        const res = await fetch(`${apiUrl}/api/products/${id}`);
+        if (res.ok) data = await res.json();
+      } catch {}
 
       // Dummy fallback if not found in db
       if (!data) {

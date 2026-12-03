@@ -3,7 +3,6 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 
@@ -28,30 +27,35 @@ function SearchContent() {
         return;
       }
 
-      // Base Query
-      let dbQuery = supabase
-        .from('products')
-        .select('*, categories(name)');
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      let data: any[] = [];
+      let error: any = null;
 
-      // 1. Text Search (if provided)
-      if (query.trim()) {
-         dbQuery = dbQuery.or(`name.ilike.%${query}%,description.ilike.%${query}%`);
+      try {
+        const res = await fetch(`${apiUrl}/api/products`);
+        if (res.ok) {
+          let items: any[] = await res.json();
+          if (query.trim()) {
+            const q = query.trim().toLowerCase();
+            items = items.filter(
+              (p) =>
+                p.name?.toLowerCase().includes(q) ||
+                p.description?.toLowerCase().includes(q)
+            );
+          }
+          if (tagsParam) {
+            const tagsArray = tagsParam.split(',');
+            items = items.filter((p) =>
+              tagsArray.every((t) => (p.tags || []).includes(t))
+            );
+          }
+          if (minParam) items = items.filter((p) => p.price >= Number(minParam));
+          if (maxParam) items = items.filter((p) => p.price <= Number(maxParam));
+          data = items;
+        }
+      } catch (e) {
+        error = e;
       }
-
-      // 2. Tags Filter (if provided)
-      if (tagsParam) {
-          const tagsArray = tagsParam.split(',');
-          // Using contains (needs to have all selected tags) or overlaps (has any of the selected tags)
-          // Opting for overlaps allowing broader discovery, but could be 'contains' if strict matching needed
-          dbQuery = dbQuery.contains('tags', tagsArray); 
-      }
-
-      // 3. Price Filters (if provided)
-      if (minParam) dbQuery = dbQuery.gte('price', Number(minParam));
-      if (maxParam) dbQuery = dbQuery.lte('price', Number(maxParam));
-
-      // Execute Order
-      const { data, error } = await dbQuery.order('created_at', { ascending: false });
 
       if (error) {
           console.error("Search error:", error);

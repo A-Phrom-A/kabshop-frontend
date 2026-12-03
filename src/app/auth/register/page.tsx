@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
-import { supabase } from '@/lib/supabase';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -30,31 +29,32 @@ export default function RegisterPage() {
     setLoading(true);
     setError(null);
 
-    // 1. Sign up user and pass metadata
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
-      options: {
-        data: {
-          name: formData.name,
-          phone: formData.phone,
-          shipping_address: formData.address,
-        }
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    try {
+      const res = await fetch(`${apiUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+          full_name: formData.name,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.detail || 'Registration failed');
+        setLoading(false);
+        return;
       }
-    });
 
-    if (authError) {
-      setError(authError.message);
+      const data = await res.json();
+      localStorage.setItem('kabshop_token', data.access_token);
+      localStorage.setItem('kabshop_user', JSON.stringify(data.user));
+      window.location.href = '/';
+    } catch {
+      setError('Cannot connect to backend server');
       setLoading(false);
-      return;
-    }
-
-    // 2. The database trigger handle_new_user will now use raw_user_meta_data 
-    // to create the profile automatically with phone, name, and address.
-    
-    if (authData.user) {
-      router.push('/');
-      router.refresh();
     }
   };
 
@@ -150,7 +150,7 @@ export default function RegisterPage() {
             <Button 
               variant="outline" 
               type="button" 
-              onClick={() => supabase.auth.signInWithOAuth({ provider: 'facebook' })} 
+              onClick={() => setError('Social login is disabled in standalone mode')} 
               className="hover:bg-[#1877F2]/10 hover:text-[#1877F2] hover:border-[#1877F2]/50"
             >
               Facebook

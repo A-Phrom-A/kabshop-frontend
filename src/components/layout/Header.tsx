@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Menu, Search, ShoppingCart, User, ShieldAlert, SlidersHorizontal, X } from 'lucide-react';
 import { SidebarDrawer } from './SidebarDrawer';
-import { supabase } from '@/lib/supabase';
 import { useCartStore } from '@/store/useCartStore';
 
 export const Header = () => {
@@ -46,27 +45,35 @@ export const Header = () => {
 
   useEffect(() => {
     setMounted(true);
-    const checkUserRole = async (currentUser: any) => {
-      setUser(currentUser);
-      if (currentUser) {
-        const { data } = await supabase.from('profiles').select('role').eq('id', currentUser.id).single();
-        setIsAdmin(data?.role === 'Admin');
-      } else {
-        setIsAdmin(false);
-      }
-    };
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    const token = localStorage.getItem('kabshop_token');
+    const savedUserRaw = localStorage.getItem('kabshop_user');
 
-    // Check active sessions and sets the user
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      checkUserRole(session?.user ?? null);
-    });
+    if (!token) {
+      setUser(null);
+      setIsAdmin(false);
+      return;
+    }
 
-    // Listen for changes on auth state (log in, log out, etc.)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      checkUserRole(session?.user ?? null);
-    });
+    if (savedUserRaw) {
+      const parsed = JSON.parse(savedUserRaw);
+      setUser(parsed);
+      const role = (parsed?.role || '').toLowerCase();
+      setIsAdmin(role === 'admin' || role === 'owner');
+    }
 
-    return () => subscription.unsubscribe();
+    fetch(`${apiUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((me) => {
+        if (me) {
+          setUser(me);
+          const role = (me.role || '').toLowerCase();
+          setIsAdmin(role === 'admin' || role === 'owner');
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {

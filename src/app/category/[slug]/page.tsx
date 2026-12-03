@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
-import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 interface CategoryPageProps {
   params: Promise<{
@@ -14,23 +13,29 @@ interface CategoryPageProps {
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = await params;
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:7860";
 
-  // Fetch all categories to find the matching one by slug
-  const { data: categories } = await supabase.from('categories').select('*');
-  
-  if (!categories) notFound();
+  let categories: any[] = [];
+  try {
+    const catRes = await fetch(`${apiUrl}/api/categories`, { cache: "no-store" });
+    if (catRes.ok) categories = await catRes.json();
+  } catch {}
 
-  const category = categories.find(c => c.name.toLowerCase().replace(/\s+/g, '-') === slug);
-  
+  const category = categories.find(
+    (c) => c.slug === slug || c.name.toLowerCase().replace(/\s+/g, "-") === slug
+  );
+
   if (!category) {
     notFound();
   }
 
-  // Filter products by the current category
-  const { data: categoryProducts } = await supabase
-    .from('products')
-    .select('*')
-    .eq('category_id', category.id);
+  let categoryProducts: any[] = [];
+  try {
+    const prodRes = await fetch(`${apiUrl}/api/products?category_id=${category.id}`, {
+      cache: "no-store",
+    });
+    if (prodRes.ok) categoryProducts = await prodRes.json();
+  } catch {}
 
   return (
     <div className="max-w-7xl mx-auto py-8">
