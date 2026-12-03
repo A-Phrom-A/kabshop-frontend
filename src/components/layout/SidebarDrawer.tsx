@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import Link from 'next/link';
@@ -10,13 +10,25 @@ interface SidebarDrawerProps {
   onClose: () => void;
 }
 
-const categories = [
-  'Popular', 'Pencils', 'Pens', 'Erasers', 'Various Tools',
-  'Correction', 'Notebooks', 'Pocket Notebooks',
-  'Math Books', 'Science Books', 'Social Books', 'History Books'
+const defaultCategories = [
+  { name: 'Pens', slug: 'pens' },
+  { name: 'Notebooks', slug: 'notebooks' },
+  { name: 'Erasers & Tools', slug: 'erasers-tools' },
+  { name: 'Books', slug: 'books' },
 ];
 
 export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({ isOpen, onClose }) => {
+  const [categories, setCategories] = useState(defaultCategories);
+
+  useEffect(() => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    fetch(`${apiUrl}/api/categories`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) setCategories(data);
+      })
+      .catch(() => {});
+  }, []);
   // Prevent scrolling when drawer is open
   useEffect(() => {
     if (isOpen) {
@@ -64,13 +76,13 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({ isOpen, onClose })
             <div className="flex-1 overflow-y-auto py-4">
               <ul className="space-y-1 px-4">
                 {categories.map((category) => (
-                  <li key={category}>
+                  <li key={category.slug}>
                     <Link
-                      href={`/#${category.toLowerCase().replace(/\s+/g, '-')}`}
+                      href={`/category/${category.slug}`}
                       onClick={onClose}
                       className="block px-4 py-3 text-white/80 hover:text-gold hover:bg-gold/10 rounded-lg transition-colors font-medium"
                     >
-                      {category}
+                      {category.name}
                     </Link>
                   </li>
                 ))}
