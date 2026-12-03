@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { LayoutDashboard, Package, ShoppingBag, FolderTree, Settings, ShieldAlert, MessageSquare, BarChart3, Crown } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -18,46 +17,32 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
       const token = localStorage.getItem('kabshop_token');
 
-      if (token) {
-        try {
-          const res = await fetch(`${apiUrl}/api/auth/me`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            const me = await res.json();
-            const role = (me?.role || '').toLowerCase();
-            if (role === 'owner' || role === 'admin') {
-              setIsAdmin(true);
-              setIsOwner(role === 'owner');
-              setLoading(false);
-              return;
-            }
-          }
-        } catch {
-          // Fallback to Supabase check below
-        }
-      }
-
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) {
+      if (!token) {
+        setIsAdmin(false);
+        setLoading(false);
         router.push('/auth/login?redirect=/admin');
         return;
       }
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-
-      const supaRole = (profile?.role || '').toLowerCase();
-      if (supaRole === 'admin' || supaRole === 'owner') {
-        setIsAdmin(true);
-        setIsOwner(supaRole === 'owner');
-      } else {
-        setIsAdmin(false);
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const me = await res.json();
+          const role = (me?.role || '').toLowerCase();
+          if (role === 'owner' || role === 'admin') {
+            setIsAdmin(true);
+            setIsOwner(role === 'owner');
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // Backend unreachable
       }
+
+      setIsAdmin(false);
       setLoading(false);
     };
 
@@ -72,7 +57,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  if (isAdmin === false) {
+  if (!isAdmin) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <ShieldAlert size={64} className="text-red-500 mb-6" />
