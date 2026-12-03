@@ -11,6 +11,7 @@ import {
   Check,
   X,
   LogOut,
+  KeyRound,
 } from "lucide-react";
 
 interface DemoOrder {
@@ -70,6 +71,10 @@ const SYNTHETIC_ORDERS: DemoOrder[] = [
 export default function OwnerDashboardPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [passcodeVerified, setPasscodeVerified] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [passcodeError, setPasscodeError] = useState("");
+  const [isBlocked, setIsBlocked] = useState(false);
 
   const [orders, setOrders] = useState<DemoOrder[]>(SYNTHETIC_ORDERS);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -135,6 +140,73 @@ export default function OwnerDashboardPage() {
     localStorage.removeItem("kabshop_user");
     setAuthorized(false);
   };
+
+  const handleVerifyPasscode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasscodeError("");
+    const token = localStorage.getItem("kabshop_token");
+    try {
+      const res = await fetch(`${apiUrl}/api/owner/verify-passcode`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ passcode }),
+      });
+
+      if (res.ok) {
+        setPasscodeVerified(true);
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403) {
+        setIsBlocked(true);
+      }
+      setPasscodeError(data.detail || "รหัสผ่านไม่ถูกต้อง");
+    } catch {
+      setPasscodeError("ไม่สามารถเชื่อมต่อ Backend เพื่อตรวจสอบรหัสผ่านได้");
+    }
+  };
+
+  if (!passcodeVerified) {
+    return (
+      <div className="min-h-screen text-white flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-black/55 backdrop-blur-md border border-amber-400/30 rounded-2xl p-8 space-y-6 shadow-2xl">
+          <div className="flex items-center gap-3 text-amber-300">
+            <KeyRound className="w-6 h-6" />
+            <h1 className="text-xl font-bold">ยืนยันรหัสผ่านชั้นที่ 2 (Owner PIN)</h1>
+          </div>
+          <p className="text-sm text-white/70">
+            กรุณากรอกรหัสผ่านชุดที่ 2 เพื่อเข้าสู่ศูนย์ควบคุมเจ้าของกิจการ (ผิดครบ 3 ครั้งระบบจะระงับการเข้าถึงทันที)
+          </p>
+
+          <form onSubmit={handleVerifyPasscode} className="space-y-4">
+            <input
+              type="password"
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              disabled={isBlocked}
+              placeholder="กรอกรหัสผ่าน..."
+              className="w-full bg-black/60 border border-amber-400/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400 disabled:opacity-50"
+              required
+            />
+            {passcodeError && (
+              <p className="text-xs text-rose-400 font-medium">{passcodeError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={isBlocked}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-semibold text-sm transition disabled:opacity-50"
+            >
+              {isBlocked ? "ถูกระงับการเข้าถึง" : "ยืนยันรหัสผ่าน"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
   const paidOrders = orders.filter((o) => o.status === "paid").length;
