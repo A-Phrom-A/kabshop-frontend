@@ -51,19 +51,26 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     const fetchStats = async () => {
-      // Fetch Orders with their items to calculate cost
-      // Only get relevant statuses for historical data (1=Shipping, 2=Delivered)
-      const { data: dbOrders, error: orderError } = await supabase
-        .from('orders')
-        .select(`
-          id, total_price, status, created_at,
-          order_items (id, order_id, price_at_purchase, cost_at_purchase, quantity)
-        `)
-        .order('created_at', { ascending: false });
-        
-      if (orderError) console.error("Error fetching orders:", orderError);
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      const token = localStorage.getItem('kabshop_token');
+      let dbOrders: any[] = [];
+      let productCount = 0;
 
-      const { count: productCount } = await supabase.from('products').select('*', { count: 'exact', head: true });
+      try {
+        const [ordersRes, prodsRes] = await Promise.all([
+          fetch(`${apiUrl}/api/orders`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }),
+          fetch(`${apiUrl}/api/products`),
+        ]);
+        if (ordersRes.ok) dbOrders = await ordersRes.json();
+        if (prodsRes.ok) {
+          const prods = await prodsRes.json();
+          productCount = Array.isArray(prods) ? prods.length : 0;
+        }
+      } catch {
+        // Backend offline fallback
+      }
 
       if (dbOrders) {
         setOrdersData(dbOrders as unknown as Order[]);

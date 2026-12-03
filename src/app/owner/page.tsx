@@ -138,7 +138,7 @@ export default function OwnerDashboardPage() {
     sessionStorage.removeItem("kabshop_owner_portal_entry");
     localStorage.removeItem("kabshop_token");
     localStorage.removeItem("kabshop_user");
-    setAuthorized(false);
+    window.location.href = "/";
   };
 
   const handleVerifyPasscode = async (e: React.FormEvent) => {
