@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, ArrowRight } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
 import { BespokeButton } from './ui/BespokeButton';
 import Link from 'next/link';
 
@@ -75,10 +74,10 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
     await new Promise(resolve => setTimeout(resolve, 2000));
 
     try {
-      // Since supabase doesn't support complex array overlap scoring directly in JS easily, 
-      // we fetch all and sort in memory (fine for small product catalogs)
-      const { data: products } = await supabase.from('products').select('*');
-      
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      const res = await fetch(`${apiUrl}/api/products`);
+      const products: any[] = res.ok ? await res.json() : [];
+
       if (!products || products.length === 0) {
         setLoadingMatch(false);
         return;
@@ -88,11 +87,11 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
       let bestMatch = products[0];
       let maxScore = -1;
 
-      products.forEach(product => {
+      products.forEach((product: any) => {
         let score = 0;
         const productTags = product.tags || [];
-        
-        tagsToMatch.forEach(targetTag => {
+
+        tagsToMatch.forEach((targetTag) => {
           if (productTags.includes(targetTag)) {
             score++;
           }
