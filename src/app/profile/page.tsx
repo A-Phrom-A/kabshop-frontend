@@ -38,26 +38,57 @@ export default function ProfilePage() {
 
   useEffect(() => {
     const fetchProfileData = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      const token = localStorage.getItem('kabshop_token');
+
+      if (!token) {
         router.push('/auth/login');
         return;
       }
 
-      // Fetch Profile
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
-      
-      setProfile(profileData);
-      setEditForm({
-        name: profileData?.name || '',
-        phone: profileData?.phone || '',
-        shipping_address: profileData?.shipping_address || '',
-        line_id: profileData?.line_id || '',
+      try {
+        const meRes = await fetch(`${apiUrl}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!meRes.ok) {
+          router.push('/auth/login');
+          return;
+        }
+        const me = await meRes.json();
+        const profileData = {
+          ...me,
+          name: me.full_name || me.email,
+        };
+        setProfile(profileData);
+        setEditForm({
+          name: profileData.name || '',
+          phone: profileData.phone || '',
+          shipping_address: profileData.shipping_address || '',
+          line_id: profileData.line_id || '',
+        });
+
+        const ordersRes = await fetch(`${apiUrl}/api/orders`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (ordersRes.ok) {
+          const rawOrders = await ordersRes.json();
+          setOrders(
+            rawOrders.map((o: any) => ({
+              ...o,
+              total_price: o.total ?? 0,
+              status: o.status === 'shipped' || o.status === 'paid' ? 1 : o.status === 'pending' ? 4 : 1,
+            }))
+          );
+        }
+      } catch {
+        router.push('/auth/login');
+        return;
+      }
+      setLoading(false);
+    };
+
+    fetchProfileData();
+  }, [router]);
       });
       setAvatarPreview(profileData?.avatar_url || null);
 
