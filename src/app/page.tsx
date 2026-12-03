@@ -2,17 +2,25 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroActions } from "@/components/HeroActions";
 import { ProductCard } from "@/components/ProductCard";
-import { supabase } from "@/lib/supabase";
 
-export const revalidate = 60; // optionally revalidate every 60s
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  // Fetch from Supabase
-  const { data: categories } = await supabase.from('categories').select('*');
-  const { data: products } = await supabase.from('products').select('*');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:7860";
 
-  const safeCategories = categories || [];
-  const safeProducts = products || [];
+  let safeCategories: any[] = [];
+  let safeProducts: any[] = [];
+
+  try {
+    const [catRes, prodRes] = await Promise.all([
+      fetch(`${apiUrl}/api/categories`, { cache: "no-store" }),
+      fetch(`${apiUrl}/api/products`, { cache: "no-store" }),
+    ]);
+    if (catRes.ok) safeCategories = await catRes.json();
+    if (prodRes.ok) safeProducts = await prodRes.json();
+  } catch {
+    // Backend offline fallback
+  }
 
   return (
     <div className="flex flex-col gap-16 pb-16">
