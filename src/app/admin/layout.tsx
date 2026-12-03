@@ -3,17 +3,41 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, Package, ShoppingBag, FolderTree, Settings, ShieldAlert, MessageSquare, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingBag, FolderTree, Settings, ShieldAlert, MessageSquare, BarChart3, Crown } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const checkAdmin = async () => {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      const token = localStorage.getItem('kabshop_token');
+
+      if (token) {
+        try {
+          const res = await fetch(`${apiUrl}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const me = await res.json();
+            const role = (me?.role || '').toLowerCase();
+            if (role === 'owner' || role === 'admin') {
+              setIsAdmin(true);
+              setIsOwner(role === 'owner');
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Fallback to Supabase check below
+        }
+      }
+
       const { data: { user } } = await supabase.auth.getUser();
       
       if (!user) {
@@ -27,8 +51,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         .eq('id', user.id)
         .single();
 
-      if (profile?.role === 'Admin') {
+      const supaRole = (profile?.role || '').toLowerCase();
+      if (supaRole === 'admin' || supaRole === 'owner') {
         setIsAdmin(true);
+        setIsOwner(supaRole === 'owner');
       } else {
         setIsAdmin(false);
       }
@@ -94,6 +120,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </Link>
               );
             })}
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.setItem('kabshop_owner_portal_entry', '1');
+                  router.push('/owner');
+                }}
+                className="flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-amber-300 font-semibold hover:bg-amber-400/10 border border-amber-400/30 mt-2"
+                title="Owner Exclusive Portal"
+              >
+                <Crown size={18} />
+                <span>Owner Portal</span>
+              </button>
+            )}
           </nav>
         </div>
       </aside>
