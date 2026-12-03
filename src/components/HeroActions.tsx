@@ -21,10 +21,6 @@ export function HeroActions() {
           Start Your Bespoke Journey
           <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform inline-block" size={20} />
         </BespokeButton>
-
-        <BespokeButton variant="secondary" onClick={() => alert("The Vault (3D Experience) will be available soon.")} className="sm:w-auto w-full min-h-[56px] min-w-[200px]">
-          Enter The Vault
-        </BespokeButton>
       </div>
 
       {mounted && createPortal(
