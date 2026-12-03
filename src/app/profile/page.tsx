@@ -89,34 +89,6 @@ export default function ProfilePage() {
 
     fetchProfileData();
   }, [router]);
-      });
-      setAvatarPreview(profileData?.avatar_url || null);
-
-      // Fetch Orders
-      const { data: orderData } = await supabase
-        .from('orders')
-        .select(`
-          id, 
-          total_price, 
-          status, 
-          created_at,
-          tracking_number,
-          cancellation_reason,
-          order_items (
-            quantity, 
-            price_at_purchase,
-            products (name)
-          )
-        `)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      setOrders(orderData || []);
-      setLoading(false);
-    };
-
-    fetchProfileData();
-  }, [router]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
