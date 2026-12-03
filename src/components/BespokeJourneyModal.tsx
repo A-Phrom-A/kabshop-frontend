@@ -196,14 +196,16 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
   const [accumulatedTags, setAccumulatedTags] = useState<string[]>([]);
   const [traits, setTraits] = useState<string[]>([]);
   const [bgGradient, setBgGradient] = useState('from-[#043927] via-black to-[#0A1A14]');
-  const [matchedProducts, setMatchedProducts] = useState<any[]>([]);
+  const [allMatchedProducts, setAllMatchedProducts] = useState<any[]>([]);
+  const [visibleCount, setVisibleCount] = useState(4);
   const [loadingMatch, setLoadingMatch] = useState(false);
 
   const resetQuiz = () => {
     setStep(0);
     setAccumulatedTags([]);
     setTraits([]);
-    setMatchedProducts([]);
+    setAllMatchedProducts([]);
+    setVisibleCount(4);
     setBgGradient('from-[#043927] via-black to-[#0A1A14]');
   };
 
@@ -253,7 +255,7 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
 
       scored.sort((a, b) => b.score - a.score);
 
-      // Pick up to 4 diverse products (prefer different categories)
+      // Pick diverse top items first, then append remaining scored matches up to 16
       const picked: any[] = [];
       const seenCategories = new Set<string>();
       for (const item of scored) {
@@ -264,16 +266,15 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
         }
         if (picked.length >= 4) break;
       }
-      if (picked.length < 4) {
-        for (const item of scored) {
-          if (!picked.some((p) => p.id === item.product.id)) {
-            picked.push(item.product);
-          }
-          if (picked.length >= 4) break;
+      for (const item of scored) {
+        if (!picked.some((p) => p.id === item.product.id)) {
+          picked.push(item.product);
         }
+        if (picked.length >= 16) break;
       }
 
-      setMatchedProducts(picked);
+      setAllMatchedProducts(picked);
+      setVisibleCount(4);
     } catch (e) {
       console.error(e);
     } finally {
@@ -283,6 +284,8 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
 
   if (!isOpen) return null;
 
+  const matchedProducts = allMatchedProducts.slice(0, visibleCount);
+  const topTags = Array.from(new Set(accumulatedTags)).slice(0, 2);
   const archetype = getArchetype(traits);
 
   return (
@@ -405,7 +408,7 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
                       <p className="text-xs uppercase tracking-wider text-amber-300/80 mb-3 font-semibold">
                         ชุดเครื่องเขียน {matchedProducts.length} ชิ้นที่คัดสรรมาให้เข้ากับบุคลิกของคุณ
                       </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-[50vh] overflow-y-auto pr-1">
                         {matchedProducts.map((item) => (
                           <Link
                             key={item.id}
@@ -440,6 +443,25 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
                             </div>
                           </Link>
                         ))}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-center gap-3 pt-5">
+                        {visibleCount < allMatchedProducts.length && (
+                          <button
+                            type="button"
+                            onClick={() => setVisibleCount((c) => c + 4)}
+                            className="px-5 py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs font-semibold transition"
+                          >
+                            ดูสินค้าแนะนำเพิ่มเติม (+4 ชิ้น)
+                          </button>
+                        )}
+                        <Link
+                          href={`/search?tags=${encodeURIComponent(topTags.join(','))}`}
+                          onClick={onClose}
+                          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+                        >
+                          ค้นหาสินค้าสไตล์นี้ทั้งหมด <ArrowRight size={14} />
+                        </Link>
                       </div>
                     </div>
                   </div>
