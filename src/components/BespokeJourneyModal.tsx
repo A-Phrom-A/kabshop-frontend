@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sparkles, ArrowRight } from 'lucide-react';
+import { X, Sparkles, RotateCcw, ArrowRight } from 'lucide-react';
 import { BespokeButton } from './ui/BespokeButton';
 import Link from 'next/link';
 
@@ -11,67 +11,225 @@ interface BespokeJourneyModalProps {
   onClose: () => void;
 }
 
-const QUESTIONS = [
+interface QuizOption {
+  text: string;
+  subtext: string;
+  trait: string;
+  tags: string[];
+  color?: string;
+}
+
+interface QuizQuestion {
+  id: number;
+  dimension: string;
+  title: string;
+  options: QuizOption[];
+}
+
+const QUESTIONS: QuizQuestion[] = [
   {
     id: 1,
-    title: "How do you define your current lifestyle?",
+    dimension: 'Focus & Energy (E / I)',
+    title: 'เวลาคิดงานหรือจดบันทึก คุณชอบบรรยากาศแบบไหน?',
     options: [
-      { text: "Minimal & Focused", tags: ["Minimal", "Education"], color: "from-[#043927] to-[#0A1A14]" },
-      { text: "Creative Explorer", tags: ["Creative", "For Journey", "New"], color: "from-[#1A1025] to-[#0D0514]" },
-      { text: "Appreciator of Finesse", tags: ["Luxury", "Premium"], color: "from-[#1A1405] to-[#0D0A02]" },
-    ]
+      {
+        text: 'เงียบสงบ โฟกัสลึก',
+        subtext: 'เน้นความเรียบง่าย เป็นระบบ ไม่วอกแวก',
+        trait: 'I',
+        tags: ['Minimal', 'Education'],
+        color: 'from-[#043927] to-[#0A1A14]',
+      },
+      {
+        text: 'พกพาคล่องตัว ไอเดียพุ่งพล่าน',
+        subtext: 'ชอบจดทุกที่ที่เดินทางหรือคุยงานกับเพื่อน',
+        trait: 'E',
+        tags: ['Creative', 'For Journey', 'New'],
+        color: 'from-[#063b2d] to-[#081c15]',
+      },
+      {
+        text: 'จัดโต๊ะทำงานให้หรูหรามีระดับ',
+        subtext: 'บรรยากาศดีๆ ช่วยสร้างแรงบันดาลใจในการทำงาน',
+        trait: 'L',
+        tags: ['Luxury', 'Premium'],
+        color: 'from-[#1a1405] to-[#0d0a02]',
+      },
+    ],
   },
   {
     id: 2,
-    title: "What are you seeking today?",
+    dimension: 'Note-Taking Style (S / N)',
+    title: 'สไตล์การจดบันทึกที่ใช่สำหรับคุณคือ?',
     options: [
-      { text: "Reliable Daily Tools", tags: ["Cheap & Good", "Value for Money", "Mechanical"] },
-      { text: "A Meaningful Upgrade", tags: ["Premium", "New", "Luxury"] },
-      { text: "Something to Spark Ideas", tags: ["Creative", "For Journey"] },
-    ]
-  }
+      {
+        text: 'เป็นข้อๆ ระเบียบเป๊ะ',
+        subtext: 'เน้นความชัดเจน อ่านทวนง่าย ใช้งานได้จริง',
+        trait: 'S',
+        tags: ['Value for Money', 'Mechanical', 'Education'],
+      },
+      {
+        text: 'Mind Map & Sketch',
+        subtext: 'วาดภาพ ระบายสี เชื่อมโยงไอเดียอิสระ',
+        trait: 'N',
+        tags: ['Creative', 'New'],
+      },
+      {
+        text: 'เขียนด้วยลายมือประณีต',
+        subtext: 'หลงใหลสัมผัสหมึกซึมและกระดาษเนื้อหนาพิเศษ',
+        trait: 'L',
+        tags: ['Premium', 'Luxury'],
+      },
+    ],
+  },
+  {
+    id: 3,
+    dimension: 'Core Value (T / F)',
+    title: 'เวลาเลือกซื้อเครื่องเขียน อะไรคือสิ่งที่คุณให้ความสำคัญที่สุด?',
+    options: [
+      {
+        text: 'คุ้มค่า ทนทาน ใช้งานได้นาน',
+        subtext: 'เน้นฟังก์ชันและความประหยัดที่ตอบโจทย์ทุกวัน',
+        trait: 'T',
+        tags: ['Cheap & Good', 'Value for Money'],
+      },
+      {
+        text: 'ดีไซน์มีเอกลักษณ์ จับถนัดมือ',
+        subtext: 'ต้องดูดีและสะท้อนตัวตนของผู้ใช้งาน',
+        trait: 'F',
+        tags: ['Minimal', 'Creative'],
+      },
+      {
+        text: 'วัสดุพรีเมียม ภาพลักษณ์ภูมิฐาน',
+        subtext: 'เสริมความมั่นใจทุกครั้งที่หยิบขึ้นมาใช้งาน',
+        trait: 'L',
+        tags: ['Luxury', 'Premium'],
+      },
+    ],
+  },
+  {
+    id: 4,
+    dimension: 'Daily Organization (J / P)',
+    title: 'ลักษณะอุปกรณ์บนโต๊ะหรือในกระเป๋าของคุณเป็นแบบไหน?',
+    options: [
+      {
+        text: 'น้อยชิ้นแต่ครบเครื่อง (Less is More)',
+        subtext: 'พกเฉพาะชิ้นโปรดที่ใช้งานได้สารพัดประโยชน์',
+        trait: 'P',
+        tags: ['For Journey', 'Minimal'],
+      },
+      {
+        text: 'จัดเต็มพร้อมลุยงานเรียนและงานเอกสาร',
+        subtext: 'มีครบทั้งปากกา สมุด ไม้บรรทัด และหนังสืออ้างอิง',
+        trait: 'J',
+        tags: ['Education', 'Mechanical'],
+      },
+      {
+        text: 'ชอบสะสมของสวยๆ และรุ่นพิเศษ',
+        subtext: 'เลือกสรรอย่างพิถีพิถันเหมือนนักสะสม',
+        trait: 'L',
+        tags: ['Creative', 'Premium', 'Luxury'],
+      },
+    ],
+  },
+  {
+    id: 5,
+    dimension: 'Today’s Goal',
+    title: 'เป้าหมายของคุณในการเลือกเครื่องเขียนวันนี้คืออะไร?',
+    options: [
+      {
+        text: 'ใช้เรียน เตรียมสอบ หรือทำงานประจำวัน',
+        subtext: 'เน้นเขียนลื่น จดไว ราคาจับต้องได้',
+        trait: 'T',
+        tags: ['Education', 'Value for Money', 'Cheap & Good'],
+      },
+      {
+        text: 'อัปเกรดชุดทำงาน หรือมอบเป็นของขวัญ',
+        subtext: 'ดูหรูหรา ประทับใจทั้งผู้ให้และผู้รับ',
+        trait: 'L',
+        tags: ['Premium', 'Luxury', 'New'],
+      },
+      {
+        text: 'สร้างสรรค์งานศิลปะ และบันทึกการเดินทาง',
+        subtext: 'เปิดรับแรงบันดาลใจใหม่ๆ ในทุกหน้ากระดาษ',
+        trait: 'N',
+        tags: ['Creative', 'For Journey'],
+      },
+    ],
+  },
 ];
+
+function getArchetype(traits: string[]) {
+  const counts: Record<string, number> = {};
+  traits.forEach((t) => {
+    counts[t] = (counts[t] || 0) + 1;
+  });
+
+  if ((counts['L'] || 0) >= 2) {
+    return {
+      code: 'LX-PR',
+      title: 'The Royal Collector (นักสะสมผู้มีรสนิยม)',
+      desc: 'คุณให้คุณค่ากับงานคราฟต์ วัสดุระดับพรีเมียม และความสง่างามในทุกสัมผัส เครื่องเขียนของคุณคือเครื่องบ่งบอกตัวตนและรสนิยมชั้นสูง',
+    };
+  }
+  if ((counts['N'] || 0) >= 1 || (counts['E'] || 0) >= 1) {
+    return {
+      code: 'CR-EX',
+      title: 'The Creative Explorer (นักสร้างสรรค์ไร้กรอบ)',
+      desc: 'คุณเต็มไปด้วยไอเดียและแรงบันดาลใจ ชอบการวาด จดบันทึกอิสระ และต้องการอุปกรณ์ที่คล่องตัวพร้อมเปลี่ยนทุกไอเดียให้เป็นจริง',
+    };
+  }
+  if ((counts['J'] || 0) >= 1 || (counts['S'] || 0) >= 1) {
+    return {
+      code: 'AR-PR',
+      title: 'The Precision Architect (นักวางแผนผู้เป๊ะทุกมิติ)',
+      desc: 'คุณรักความเป็นระเบียบ ประสิทธิภาพ และความคุ้มค่า อุปกรณ์ที่เขียนลื่น คมชัด และจัดระเบียบได้ดีคือคู่หูที่ขาดไม่ได้ของคุณ',
+    };
+  }
+  return {
+    code: 'MN-ZN',
+    title: 'The Mindful Minimalist (สายมินิมอลผู้ลึกซึ้ง)',
+    desc: 'คุณเชื่อในพลังของความเรียบง่าย เลือกเฉพาะสิ่งที่จำเป็นและมีคุณภาพเพื่อสร้างสมาธิสูงสุดในทุกการเขียน',
+  };
+}
 
 export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProps) {
   const [step, setStep] = useState(0);
   const [accumulatedTags, setAccumulatedTags] = useState<string[]>([]);
-  const [bgGradient, setBgGradient] = useState("from-[#043927] via-black to-[#0A1A14]");
-  const [matchedProduct, setMatchedProduct] = useState<any>(null);
+  const [traits, setTraits] = useState<string[]>([]);
+  const [bgGradient, setBgGradient] = useState('from-[#043927] via-black to-[#0A1A14]');
+  const [matchedProducts, setMatchedProducts] = useState<any[]>([]);
   const [loadingMatch, setLoadingMatch] = useState(false);
 
-  // Reset state when opened
+  const resetQuiz = () => {
+    setStep(0);
+    setAccumulatedTags([]);
+    setTraits([]);
+    setMatchedProducts([]);
+    setBgGradient('from-[#043927] via-black to-[#0A1A14]');
+  };
+
   useEffect(() => {
-    if (isOpen) {
-      setStep(0);
-      setAccumulatedTags([]);
-      setMatchedProduct(null);
-      setBgGradient("from-[#043927] via-black to-[#0A1A14]");
-    }
+    if (isOpen) resetQuiz();
   }, [isOpen]);
 
-  const handleOptionSelect = async (option: any) => {
-    // Update background color if option provides one for immersive experience
-    if (option.color) {
-      setBgGradient(option.color);
-    }
+  const handleOptionSelect = async (option: QuizOption) => {
+    if (option.color) setBgGradient(option.color);
 
     const newTags = [...accumulatedTags, ...option.tags];
+    const newTraits = [...traits, option.trait];
     setAccumulatedTags(newTags);
+    setTraits(newTraits);
 
     if (step < QUESTIONS.length - 1) {
       setStep(step + 1);
     } else {
-      // Final step reached, find the match
-      setStep(step + 1); // Move to 'analyzing' step
-      findBestMatch(newTags);
+      setStep(step + 1);
+      findBestMatches(newTags);
     }
   };
 
-  const findBestMatch = async (tagsToMatch: string[]) => {
+  const findBestMatches = async (tagsToMatch: string[]) => {
     setLoadingMatch(true);
-    
-    // Simulating deep AI thought process for dramatic effect
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise((resolve) => setTimeout(resolve, 1400));
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
@@ -83,27 +241,39 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
         return;
       }
 
-      // Default to first product
-      let bestMatch = products[0];
-      let maxScore = -1;
-
-      products.forEach((product: any) => {
+      // Score every product by tag overlap frequency
+      const scored = products.map((product) => {
         let score = 0;
         const productTags = product.tags || [];
-
         tagsToMatch.forEach((targetTag) => {
-          if (productTags.includes(targetTag)) {
-            score++;
-          }
+          if (productTags.includes(targetTag)) score += 1;
         });
-
-        if (score > maxScore) {
-          maxScore = score;
-          bestMatch = product;
-        }
+        return { product, score };
       });
 
-      setMatchedProduct(bestMatch);
+      scored.sort((a, b) => b.score - a.score);
+
+      // Pick up to 4 diverse products (prefer different categories)
+      const picked: any[] = [];
+      const seenCategories = new Set<string>();
+      for (const item of scored) {
+        const catId = item.product.category_id || 'other';
+        if (!seenCategories.has(catId)) {
+          picked.push(item.product);
+          seenCategories.add(catId);
+        }
+        if (picked.length >= 4) break;
+      }
+      if (picked.length < 4) {
+        for (const item of scored) {
+          if (!picked.some((p) => p.id === item.product.id)) {
+            picked.push(item.product);
+          }
+          if (picked.length >= 4) break;
+        }
+      }
+
+      setMatchedProducts(picked);
     } catch (e) {
       console.error(e);
     } finally {
@@ -113,67 +283,71 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
 
   if (!isOpen) return null;
 
+  const archetype = getArchetype(traits);
+
   return (
     <AnimatePresence>
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
       >
-        {/* Solid Base Background to ensure no bleed */}
-        <div className="absolute inset-0 bg-black z-0"></div>
-
-        {/* Dynamic Fluid Background */}
-        <motion.div 
+        <div className="fixed inset-0 bg-black z-0" />
+        <motion.div
           animate={{ background: `linear-gradient(to bottom right, var(--tw-gradient-stops))` }}
-          className={`absolute inset-0 bg-gradient-to-br ${bgGradient} opacity-90 transition-colors duration-1000 ease-in-out z-0`}
+          className={`fixed inset-0 bg-gradient-to-br ${bgGradient} opacity-90 transition-colors duration-1000 ease-in-out z-0`}
         />
-        
-        {/* Noise overlay for texture */}
-        <div className="absolute inset-0 bg-noise opacity-40 mix-blend-overlay pointer-events-none z-0"></div>
+        <div className="fixed inset-0 bg-noise opacity-40 mix-blend-overlay pointer-events-none z-0" />
 
-        {/* Close Button */}
-        <button 
+        <button
           onClick={onClose}
-          className="absolute top-6 right-6 text-white/50 hover:text-white transition-colors z-50 bg-black/20 p-2 rounded-full backdrop-blur-md"
+          className="fixed top-6 right-6 text-white/60 hover:text-white transition-colors z-50 bg-black/30 p-2 rounded-full backdrop-blur-md"
         >
           <X size={24} />
         </button>
 
-        <div className="relative z-10 w-full max-w-4xl min-h-[500px] flex flex-col items-center justify-center">
-          
+        <div className="relative z-10 w-full max-w-5xl my-auto py-8 flex flex-col items-center justify-center">
           <AnimatePresence mode="wait">
-            
-            {/* QUIZ STEPS */}
             {step < QUESTIONS.length && (
               <motion.div
                 key={`step-${step}`}
                 initial={{ opacity: 0, y: 30, filter: 'blur(10px)' }}
                 animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -30, filter: 'blur(10px)', transition: { duration: 0.3 } }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
+                exit={{ opacity: 0, y: -30, filter: 'blur(10px)', transition: { duration: 0.25 } }}
+                transition={{ duration: 0.5, ease: 'easeOut' }}
                 className="w-full text-center flex flex-col items-center"
               >
-                <div className="mb-4 text-gold border border-gold/30 rounded-full px-4 py-1 text-sm inline-flex items-center gap-2 bg-gold/5 backdrop-blur-sm">
-                  <Sparkles size={14} /> Step {step + 1} of {QUESTIONS.length}
+                <div className="mb-3 text-gold border border-gold/30 rounded-full px-4 py-1 text-xs inline-flex items-center gap-2 bg-gold/5 backdrop-blur-sm">
+                  <Sparkles size={14} /> Step {step + 1} / {QUESTIONS.length} — {QUESTIONS[step].dimension}
                 </div>
-                
-                <h2 className="text-3xl md:text-5xl font-serif text-white font-bold mb-12 drop-shadow-lg tracking-tight">
+
+                {/* Progress Bar */}
+                <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden mb-8">
+                  <div
+                    className="h-full bg-gold transition-all duration-500"
+                    style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%` }}
+                  />
+                </div>
+
+                <h2 className="text-2xl sm:text-4xl font-serif text-white font-bold mb-10 drop-shadow-lg tracking-tight max-w-3xl">
                   {QUESTIONS[step].title}
                 </h2>
 
-                <div className="flex flex-col sm:flex-row gap-4 w-full justify-center max-w-3xl">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-4xl">
                   {QUESTIONS[step].options.map((option, idx) => (
                     <motion.button
                       key={idx}
-                      whileHover={{ scale: 1.05, borderColor: 'rgba(212,175,55,0.8)' }}
-                      whileTap={{ scale: 0.95 }}
+                      whileHover={{ scale: 1.03, borderColor: 'rgba(212,175,55,0.8)' }}
+                      whileTap={{ scale: 0.97 }}
                       onClick={() => handleOptionSelect(option)}
-                      className="glass-dark hover:bg-white/10 transition-colors border border-white/10 flex-1 p-6 md:p-8 rounded-2xl flex flex-col items-center justify-center text-center group"
+                      className="glass-dark hover:bg-white/10 transition-colors border border-white/15 p-6 rounded-2xl flex flex-col items-center justify-center text-center group gap-2"
                     >
-                      <span className="text-lg md:text-xl font-medium text-white/90 group-hover:text-gold transition-colors block">
+                      <span className="text-lg font-semibold text-white group-hover:text-gold transition-colors">
                         {option.text}
+                      </span>
+                      <span className="text-xs text-white/60 leading-relaxed">
+                        {option.subtext}
                       </span>
                     </motion.button>
                   ))}
@@ -181,86 +355,104 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
               </motion.div>
             )}
 
-            {/* ANALYZING & RESULTS STEP */}
             {step >= QUESTIONS.length && (
               <motion.div
                 key="result"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 1 }}
+                transition={{ duration: 0.6 }}
                 className="w-full flex flex-col items-center"
               >
                 {loadingMatch ? (
-                  <div className="flex flex-col items-center justify-center space-y-8">
-                    <motion.div 
-                      animate={{ 
-                        rotate: 360,
-                        boxShadow: ["0 0 20px rgba(212,175,55,0)", "0 0 40px rgba(212,175,55,0.4)", "0 0 20px rgba(212,175,55,0)"]
-                      }}
-                      transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                      className="w-24 h-24 rounded-full border-t-2 border-r-2 border-gold flex items-center justify-center"
+                  <div className="flex flex-col items-center justify-center space-y-6 py-16">
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                      className="w-20 h-20 rounded-full border-t-2 border-r-2 border-gold flex items-center justify-center"
                     >
-                      <Sparkles className="text-gold animate-pulse" size={32} />
+                      <Sparkles className="text-gold animate-pulse" size={28} />
                     </motion.div>
-                    <h3 className="text-2xl font-serif text-white/80 animate-pulse">Curating your bespoke selection...</h3>
+                    <h3 className="text-xl font-serif text-white/80 animate-pulse">
+                      กำลังวิเคราะห์บุคลิกภาพเครื่องเขียนของคุณ...
+                    </h3>
                   </div>
-                ) : matchedProduct ? (
-                  <div className="flex flex-col md:flex-row items-center gap-12 w-full max-w-4xl bg-black/20 backdrop-blur-xl border border-gold/30 p-8 md:p-12 rounded-[2rem] shadow-2xl">
-                    
-                    {/* 3D Floating Product Image */}
-                    <motion.div 
-                      className="w-full md:w-1/2 perspective-1000"
-                      initial={{ rotateY: 30, opacity: 0, x: -50 }}
-                      animate={{ rotateY: 0, opacity: 1, x: 0 }}
-                      transition={{ type: "spring", bounce: 0.4, duration: 1.2 }}
-                    >
-                      <img 
-                        src={matchedProduct.image_urls?.[0] || 'https://images.unsplash.com/photo-1585336261022-680e295ce3fe?auto=format&fit=crop&q=80'} 
-                        alt={matchedProduct.name}
-                        className="w-full aspect-[4/3] object-cover rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10"
-                        style={{ transformStyle: 'preserve-3d', transform: 'translateZ(50px)' }}
-                      />
-                    </motion.div>
-
-                    {/* Product Details */}
-                    <div className="w-full md:w-1/2 flex flex-col items-start text-left">
-                      <div className="text-gold font-serif italic mb-2 tracking-wider flex items-center gap-2">
-                        <Sparkles size={16} /> A Perfect Match
+                ) : matchedProducts.length > 0 ? (
+                  <div className="w-full bg-black/35 backdrop-blur-xl border border-gold/30 p-6 sm:p-8 rounded-3xl shadow-2xl space-y-6">
+                    {/* Personality Result Header */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gold/20 pb-5">
+                      <div>
+                        <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-gold mb-1">
+                          <Sparkles size={14} />
+                          <span>Personality Type: {archetype.code}</span>
+                        </div>
+                        <h3 className="text-2xl sm:text-3xl font-bold text-white font-serif">
+                          {archetype.title}
+                        </h3>
+                        <p className="text-white/75 text-sm mt-1 max-w-2xl">
+                          {archetype.desc}
+                        </p>
                       </div>
-                      <h3 className="text-4xl md:text-5xl font-bold text-white font-serif mb-4 leading-tight">
-                        {matchedProduct.name}
-                      </h3>
-                      <p className="text-white/70 text-lg mb-8 line-clamp-3">
-                        {matchedProduct.description}
+                      <button
+                        onClick={resetQuiz}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-amber-200 self-start transition"
+                      >
+                        <RotateCcw size={14} /> ทำแบบสอบถามใหม่
+                      </button>
+                    </div>
+
+                    {/* Multi-Product Recommendations Grid */}
+                    <div>
+                      <p className="text-xs uppercase tracking-wider text-amber-300/80 mb-3 font-semibold">
+                        ชุดเครื่องเขียน {matchedProducts.length} ชิ้นที่คัดสรรมาให้เข้ากับบุคลิกของคุณ
                       </p>
-                      
-                      <div className="flex gap-2 flex-wrap mb-8">
-                        {matchedProduct.tags?.map((tag: string) => (
-                           <span key={tag} className="text-xs px-3 py-1 rounded-full bg-gold/10 text-gold border border-gold/20">
-                             {tag}
-                           </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {matchedProducts.map((item) => (
+                          <Link
+                            key={item.id}
+                            href={`/product/${item.id}`}
+                            onClick={onClose}
+                            className="group bg-black/45 hover:bg-emerald-950/60 border border-white/10 hover:border-gold/50 rounded-2xl overflow-hidden flex flex-col transition-all"
+                          >
+                            <div className="aspect-[4/3] w-full overflow-hidden bg-black/30">
+                              <img
+                                src={item.image_urls?.[0] || '/products/pens/pen-1.jpg'}
+                                alt={item.name}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              />
+                            </div>
+                            <div className="p-4 flex-1 flex flex-col justify-between gap-2">
+                              <div>
+                                <h4 className="font-semibold text-sm text-white group-hover:text-gold line-clamp-2 transition-colors">
+                                  {item.name}
+                                </h4>
+                                <p className="text-xs text-white/55 line-clamp-2 mt-1">
+                                  {item.description}
+                                </p>
+                              </div>
+                              <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                                <span className="text-gold font-bold text-sm">
+                                  ${Number(item.price).toFixed(2)}
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-xs text-white/70 group-hover:text-gold">
+                                  ดูสินค้า <ArrowRight size={12} />
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
                         ))}
-                      </div>
-
-                      <div className="flex items-center gap-6 w-full">
-                        <Link href={`/product/${matchedProduct.id}`} className="flex-1">
-                          <BespokeButton variant="primary" className="w-full">
-                            View Details 
-                          </BespokeButton>
-                        </Link>
-                        <div className="text-2xl text-white font-serif">${matchedProduct.price.toFixed(2)}</div>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center text-white/50">
-                    <p>We couldn't define a perfect match at this moment.</p>
-                    <BespokeButton variant="primary" className="mt-8" onClick={onClose}>Return Home</BespokeButton>
+                  <div className="text-center text-white/60 py-12">
+                    <p>ไม่พบข้อมูลสินค้าในระบบขณะนี้</p>
+                    <BespokeButton variant="primary" className="mt-6" onClick={onClose}>
+                      Return Home
+                    </BespokeButton>
                   </div>
                 )}
               </motion.div>
             )}
-
           </AnimatePresence>
         </div>
       </motion.div>
