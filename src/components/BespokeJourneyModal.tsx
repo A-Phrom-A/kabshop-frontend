@@ -285,7 +285,7 @@ export function BespokeJourneyModal({ isOpen, onClose }: BespokeJourneyModalProp
   if (!isOpen) return null;
 
   const matchedProducts = allMatchedProducts.slice(0, visibleCount);
-  const topTags = Array.from(new Set(accumulatedTags)).slice(0, 2);
+  const topTags = Array.from(new Set(accumulatedTags));
   const archetype = getArchetype(traits);
 
   return (
