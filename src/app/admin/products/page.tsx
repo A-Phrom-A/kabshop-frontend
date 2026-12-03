@@ -126,6 +126,7 @@ export default function AdminProductsPage() {
 
       const productData = {
         name: formData.name,
+        sku: formData.sku,
         category_id: formData.category_id || null,
         price: Number(formData.price),
         stock: Number(formData.stock),

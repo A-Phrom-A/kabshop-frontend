@@ -195,12 +195,25 @@ export default function ProductDetailPage() {
           <p className="text-gold uppercase tracking-widest text-sm mb-2 font-medium">{product.categories?.name}</p>
           <h1 className="text-3xl md:text-5xl font-serif font-bold text-white mb-4 leading-tight">{product.name}</h1>
           
-          <div className="flex items-center gap-4 mb-6">
+          <div className="flex items-center gap-4 mb-4">
             <span className="text-3xl font-bold text-gold text-shadow-sm">${Number(product.price).toFixed(2)}</span>
             <span className="px-2 py-1 bg-black/20 text-white/90 font-medium text-xs rounded border border-white/20 uppercase tracking-wider">
-              SKU: {product.sku || 'N/A'}
+              SKU: {product.sku || `KAB-${String(product.id).slice(0, 8).toUpperCase()}`}
             </span>
           </div>
+
+          {product.tags && product.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-6">
+              {product.tags.map((tag: string) => (
+                <span
+                  key={tag}
+                  className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/40"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="glass-dark p-6 mb-8 mt-2">
             <h3 className="text-white font-semibold mb-2">Description</h3>
