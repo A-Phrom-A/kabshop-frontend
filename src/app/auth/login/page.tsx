@@ -42,9 +42,10 @@ export default function LoginPage() {
       localStorage.setItem('kabshop_user', JSON.stringify(data.user));
 
       const params = new URLSearchParams(window.location.search);
-      const redirectTo = params.get('redirect') || '/';
-      router.push(redirectTo);
-      router.refresh();
+      const role = (data.user?.role || '').toLowerCase();
+      const defaultPath = role === 'owner' || role === 'admin' ? '/admin' : '/';
+      const redirectTo = params.get('redirect') || defaultPath;
+      window.location.href = redirectTo;
     } catch {
       setError('Cannot connect to backend server');
       setLoading(false);
