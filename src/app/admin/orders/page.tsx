@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ExternalLink, Search, X } from 'lucide-react';
@@ -30,12 +29,30 @@ export default function AdminOrdersPage() {
   
   const fetchOrders = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('orders')
-      .select('*, profiles(name, phone, shipping_address), order_items(quantity, price_at_purchase, products(name, sku))')
-      .order('created_at', { ascending: false });
-
-    setOrders(data || []);
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    const token = localStorage.getItem('kabshop_token');
+    try {
+      const res = await fetch(`${apiUrl}/api/orders`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        const raw = await res.json();
+        const mapped = raw.map((o: any) => ({
+          ...o,
+          total_price: o.total ?? 0,
+          status:
+            o.status === 'delivered'
+              ? 1
+              : o.status === 'shipped' || o.status === 'paid'
+              ? 2
+              : o.status === 'cancelled'
+              ? 3
+              : 4,
+          profiles: { name: o.user_id?.slice(0, 8) || 'Customer', phone: '-', shipping_address: '-' },
+        }));
+        setOrders(mapped);
+      }
+    } catch {}
     setLoading(false);
   };
 
@@ -54,20 +71,28 @@ export default function AdminOrdersPage() {
     }
 
     setUpdatingId(orderId);
-    
-    const updates: any = { status: newStatus };
-    if (tracking !== undefined) updates.tracking_number = tracking;
-    if (cancelReason !== undefined) updates.cancellation_reason = cancelReason;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    const token = localStorage.getItem('kabshop_token');
+    const statusStr =
+      newStatus === 1 ? 'delivered' : newStatus === 2 ? 'shipped' : newStatus === 3 ? 'cancelled' : 'pending';
 
-    const { error } = await supabase
-      .from('orders')
-      .update(updates)
-      .eq('id', orderId);
-
-    if (error) {
-      alert("Failed to update order status: " + error.message);
-    } else {
-      await fetchOrders(); // Refresh table
+    try {
+      const res = await fetch(`${apiUrl}/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status: statusStr, tracking_number: tracking }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert('Failed to update order status: ' + (err.detail || res.statusText));
+      } else {
+        await fetchOrders();
+      }
+    } catch (err: any) {
+      alert('Failed to update order status: ' + err.message);
     }
     
     setUpdatingId(null);

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Plus, Trash2, FolderTree } from 'lucide-react';
@@ -18,8 +17,11 @@ export default function AdminCategoriesPage() {
 
   const fetchCategories = async () => {
     setLoading(true);
-    const { data } = await supabase.from('categories').select('*').order('name');
-    setCategories(data || []);
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    try {
+      const res = await fetch(`${apiUrl}/api/categories`);
+      if (res.ok) setCategories(await res.json());
+    } catch {}
     setLoading(false);
   };
 
@@ -32,34 +34,52 @@ export default function AdminCategoriesPage() {
     if (!name.trim()) return;
     
     setSaving(true);
-    
-    // Auto-generate slug if empty
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    const token = localStorage.getItem('kabshop_token');
     const finalSlug = slug.trim() || name.toLowerCase().replace(/\s+/g, '-');
 
-    const { error } = await supabase.from('categories').insert({
-      name: name.trim(),
-      slug: finalSlug,
-    });
-
-    if (error) {
-      alert("Error adding category: " + error.message);
-    } else {
-      setIsAdding(false);
-      setName('');
-      setSlug('');
-      await fetchCategories();
+    try {
+      const res = await fetch(`${apiUrl}/api/categories`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ name: name.trim(), slug: finalSlug }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert('Error adding category: ' + (err.detail || res.statusText));
+      } else {
+        setIsAdding(false);
+        setName('');
+        setSlug('');
+        await fetchCategories();
+      }
+    } catch (err: any) {
+      alert('Error adding category: ' + err.message);
     }
     setSaving(false);
   };
 
   const handleDeleteCategory = async (id: string, catName: string) => {
     if (!confirm(`Are you sure you want to delete the category "${catName}"? This might fail if there are products attached to it.`)) return;
-    
-    const { error } = await supabase.from('categories').delete().eq('id', id);
-    if (error) {
-      alert("Cannot delete category. " + error.message);
-    } else {
-      await fetchCategories();
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    const token = localStorage.getItem('kabshop_token');
+    try {
+      const res = await fetch(`${apiUrl}/api/categories/${id}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert('Cannot delete category. ' + (err.detail || res.statusText));
+      } else {
+        await fetchCategories();
+      }
+    } catch (err: any) {
+      alert('Cannot delete category. ' + err.message);
     }
   };
 

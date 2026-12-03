@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Plus, Image as ImageIcon, Trash2, Edit, Search, ExternalLink, Filter, X, ArrowLeft, ArrowRight } from 'lucide-react';
@@ -36,7 +35,7 @@ export default function AdminProductsPage() {
   ];
 
   const filteredProducts = products.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.sku.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = (p.name || '').toLowerCase().includes(searchQuery.toLowerCase()) || (p.sku || '').toLowerCase().includes(searchQuery.toLowerCase());
     
     // Tag matching: if filterTags has items, product must have ALL selected tags (using .every)
     // Alternatively, use .some for OR logic. Let's use .every for strict filtering in admin.
@@ -55,16 +54,28 @@ export default function AdminProductsPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    const [productsRes, categoriesRes] = await Promise.all([
-      supabase.from('products').select('*, categories(name)').order('created_at', { ascending: false }),
-      supabase.from('categories').select('*').order('name'),
-    ]);
-    
-    setProducts(productsRes.data || []);
-    setCategories(categoriesRes.data || []);
-    if (categoriesRes.data && categoriesRes.data.length > 0) {
-      setFormData(prev => ({ ...prev, category_id: categoriesRes.data[0].id }));
-    }
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    try {
+      const [productsRes, categoriesRes] = await Promise.all([
+        fetch(`${apiUrl}/api/products`),
+        fetch(`${apiUrl}/api/categories`),
+      ]);
+      const prodData = productsRes.ok ? await productsRes.json() : [];
+      const catData = categoriesRes.ok ? await categoriesRes.json() : [];
+      const catMap = Object.fromEntries(catData.map((c: any) => [c.id, c.name]));
+
+      setProducts(
+        prodData.map((p: any) => ({
+          ...p,
+          sku: p.sku || p.id.slice(0, 8).toUpperCase(),
+          categories: { name: catMap[p.category_id] || 'General' },
+        }))
+      );
+      setCategories(catData);
+      if (catData.length > 0) {
+        setFormData(prev => ({ ...prev, category_id: prev.category_id || catData[0].id }));
+      }
+    } catch {}
     setLoading(false);
   };
 
@@ -109,55 +120,46 @@ export default function AdminProductsPage() {
     setUploading(true);
 
     try {
-      // Process all media items sequentially maintaining exact array order
-      const uploadPromises = mediaItems.map(async (item) => {
-        if (item.type === 'url') return item.url!;
-        
-        const fileObj = item.file!;
-        const fileExt = fileObj.name.split('.').pop();
-        const fileName = `${Date.now()}-${Math.random()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('product-images').upload(fileName, fileObj);
-        if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(fileName);
-        return publicUrl;
-      });
-
-      const finalUrls = await Promise.all(uploadPromises);
-
-      const specsRecord = formData.specs.reduce((acc, curr) => {
-        if (curr.key.trim() && curr.value.trim()) {
-          acc[curr.key.trim()] = curr.value.trim();
-        }
-        return acc;
-      }, {} as Record<string, string>);
+      const finalUrls = mediaItems
+        .map((item) => item.url || item.preview)
+        .filter((u): u is string => Boolean(u));
 
       const productData = {
         name: formData.name,
-        sku: formData.sku,
-        category_id: formData.category_id,
+        category_id: formData.category_id || null,
         price: Number(formData.price),
-        cost: Number(formData.cost),
         stock: Number(formData.stock),
         description: formData.description,
         image_urls: finalUrls,
         tags: formData.tags,
-        specs: specsRecord
       };
 
-      if (editingId) {
-        // UPDATE Existing
-        const { error } = await supabase.from('products').update(productData).eq('id', editingId);
-        if (error) throw error;
-      } else {
-        // INSERT New
-        const { error } = await supabase.from('products').insert(productData);
-        if (error) throw error;
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      const token = localStorage.getItem('kabshop_token');
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
+
+      const res = editingId
+        ? await fetch(`${apiUrl}/api/products/${editingId}`, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(productData),
+          })
+        : await fetch(`${apiUrl}/api/products`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(productData),
+          });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to save product');
       }
 
       handleCancel();
       await fetchData();
-
     } catch (err: any) {
       alert(err.message);
     } finally {
@@ -167,9 +169,17 @@ export default function AdminProductsPage() {
 
   const handleDeleteProduct = async (id: string) => {
     if (!confirm("Are you sure you want to delete this product?")) return;
-    const { error } = await supabase.from('products').delete().eq('id', id);
-    if (!error) await fetchData();
-    else alert(error.message);
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+    const token = localStorage.getItem('kabshop_token');
+    const res = await fetch(`${apiUrl}/api/products/${id}`, {
+      method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (res.ok) await fetchData();
+    else {
+      const err = await res.json().catch(() => ({}));
+      alert(err.detail || 'Failed to delete product');
+    }
   };
 
   if (loading) return <div className="text-center py-20 text-white/50">Loading products...</div>;
