@@ -77,8 +77,8 @@ const TEST_ACCOUNTS = [
 export default function OwnerDashboardPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [email, setEmail] = useState("owner@kabshop.com");
-  const [password, setPassword] = useState("123456");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
 
   const [orders, setOrders] = useState<DemoOrder[]>(SYNTHETIC_ORDERS);
@@ -218,23 +218,6 @@ export default function OwnerDashboardPage() {
               เข้าสู่ระบบ
             </button>
           </form>
-
-          <div className="border-t border-amber-400/20 pt-4">
-            <p className="text-xs text-white/70 mb-2">บัญชีทดสอบด่วน (รหัสผ่าน: 123456):</p>
-            <div className="grid grid-cols-2 gap-2">
-              {TEST_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.role}
-                  type="button"
-                  onClick={() => handleLogin(acc.email, "123456", acc.role)}
-                  className="px-3 py-2 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 border border-amber-400/20 text-xs text-left transition"
-                >
-                  <div className="font-semibold text-amber-300">{acc.label}</div>
-                  <div className="text-[11px] text-white/60 truncate">{acc.email}</div>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     );
