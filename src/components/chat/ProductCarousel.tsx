@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 import { ShoppingCart, ExternalLink, Plus } from 'lucide-react';
 import Image from 'next/image';
 import { useCartStore } from '@/store/useCartStore';
@@ -21,16 +20,21 @@ export function ProductCarousel({ ids }: { ids: string[] }) {
 
   useEffect(() => {
     async function fetchProducts() {
-      if (!ids || ids.length === 0) return;
-      
-      const { data, error } = await supabase
-        .from('products')
-        .select('id, name, price, stock, image_urls')
-        .in('id', ids);
-      
-      if (!error && data) {
-        setProducts(data as any);
+      if (!ids || ids.length === 0) {
+        setLoading(false);
+        return;
       }
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:7860';
+      try {
+        const res = await fetch(`${apiUrl}/api/products`);
+        if (res.ok) {
+          const all: MiniProduct[] = await res.json();
+          const matched = ids
+            .map((id) => all.find((p) => p.id === id))
+            .filter((p): p is MiniProduct => Boolean(p));
+          setProducts(matched);
+        }
+      } catch {}
       setLoading(false);
     }
     fetchProducts();
