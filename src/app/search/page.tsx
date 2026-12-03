@@ -44,10 +44,14 @@ function SearchContent() {
             );
           }
           if (tagsParam) {
-            const tagsArray = tagsParam.split(',');
-            items = items.filter((p) =>
-              tagsArray.every((t) => (p.tags || []).includes(t))
-            );
+            const tagsArray = tagsParam.split(',').map((t) => t.trim()).filter(Boolean);
+            items = items
+              .filter((p) => tagsArray.some((t) => (p.tags || []).includes(t)))
+              .sort((a, b) => {
+                const sa = tagsArray.filter((t) => (a.tags || []).includes(t)).length;
+                const sb = tagsArray.filter((t) => (b.tags || []).includes(t)).length;
+                return sb - sa;
+              });
           }
           if (minParam) items = items.filter((p) => p.price >= Number(minParam));
           if (maxParam) items = items.filter((p) => p.price <= Number(maxParam));
