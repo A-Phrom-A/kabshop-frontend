@@ -63,7 +63,22 @@ export default function AdminDashboardPage() {
           }),
           fetch(`${apiUrl}/api/products`),
         ]);
-        if (ordersRes.ok) dbOrders = await ordersRes.json();
+        if (ordersRes.ok) {
+          const rawOrders = await ordersRes.json();
+          dbOrders = rawOrders.map((o: any) => ({
+            ...o,
+            total_price: o.total ?? o.total_price ?? 0,
+            status:
+              o.status === 'shipped' || o.status === 'paid'
+                ? 1
+                : o.status === 'pending'
+                ? 4
+                : o.status,
+            order_items: o.order_items || [
+              { price_at_purchase: o.total ?? 0, cost_at_purchase: (o.total ?? 0) * 0.6, quantity: 1 },
+            ],
+          }));
+        }
         if (prodsRes.ok) {
           const prods = await prodsRes.json();
           productCount = Array.isArray(prods) ? prods.length : 0;
